@@ -41,6 +41,26 @@ function groups(reqs) {
   });
   return out;
 }
+function trH(s) {
+  if (lang === 'fr') return s;
+  return s.replace('Connaître la signification de', 'Vocabulary').replace(/Tachikata \([^)]*\)/, 'Tachikata — stances').replace('Kihon en', 'Kihon in').replace('statique', 'static')
+    .replace('Ido Keiko', 'Ido keiko — moving practice').replace('Kata (sur 20 temps)', 'Kata (20 counts)').replace(/^Avec /, 'With ').replace('En position de combat', 'In fighting position')
+    .replace(/^En /, 'In ').replace('Critères d\'évaluation', 'Evaluation criteria').replace('Présentation', 'Introduction');
+}
+function sheetGroups(sh) {
+  const out = [];
+  if (sh.intro.length) out.push({ label: lang === 'fr' ? 'Présentation' : 'Introduction', items: sh.intro.slice() });
+  sh.sections.forEach(s => {
+    let cur = { label: trH(s.h), items: [] };
+    s.lines.forEach(l => {
+      if (l[0] === '§') { if (cur.items.length) out.push(cur); cur = { label: trH(s.h) + ' — ' + trH(l.slice(1).trim()), items: [] }; }
+      else l.split(' · ').map(x => x.trim()).filter(Boolean).forEach(x => cur.items.push(x));
+    });
+    if (cur.items.length) out.push(cur);
+  });
+  out.push({ label: lang === 'fr' ? 'Critères d\'évaluation' : 'Evaluation criteria', items: [sh.criteria] });
+  return out;
+}
 const chk = id => { try { return JSON.parse(store.get('kyokushin-check-' + id, '[]')); } catch (e) { return []; } };
 
 function chrome(route) {
@@ -57,7 +77,8 @@ function viewBelts(id) {
   const belt = BELTS.find(b => b.id === id) || BELTS.find(b => b.id === myBelt) || BELTS[0];
   const idx = BELTS.indexOf(belt);
   const reqs = belt.examRequirements[lang];
-  const g = groups(reqs);
+  const sh = typeof SHEETS !== 'undefined' && SHEETS[belt.id];
+  const g = sh ? sheetGroups(sh) : groups(reqs);
   const state = chk(belt.id);
   const total = g.reduce((n, x) => n + x.items.length, 0);
   let n = 0;
@@ -76,8 +97,6 @@ function viewBelts(id) {
     const img = (typeof getTechniqueFig === 'function' && getTechniqueFig(tc.posterKey || tc.romaji, tc.romaji)) || '';
     return `<button class="panel tc" data-t="${i}"><div class="im">${img || `<span class="jp" style="font-size:40px;color:var(--acc)">${esc(tc.japanese.slice(0, 2))}</span>`}</div><div class="tx"><div class="jpn">${esc(tc.japanese)}</div><h3>${esc(tc.romaji)}</h3><div class="fr">${esc(lang === 'fr' ? tc.french : tc.english)}</div><span class="tag">${esc(tc.tag)}</span><p>${esc(tc.desc[lang])}</p></div></button>`;
   }).join('');
-  const sh = typeof SHEETS !== 'undefined' && SHEETS[belt.id];
-  const sheetHtml = sh ? `<div class="sec"><h2>${t('sheet')}</h2><span class="jp">帳</span></div><article class="panel sheetx"><h3>${esc(sh.title)}</h3>${lang === 'en' ? `<p class="note">${t('sheetNote')}</p>` : ''}${sh.intro.map(l => `<p class="intro">${tips(l)}</p>`).join('')}${sh.sections.map(s => `<section><h4>${esc(s.h)}</h4><ul>${s.lines.map(l => l[0] === '§' ? `<li class="sub">${tips(l.slice(1).trim())}</li>` : `<li>${tips(l)}</li>`).join('')}</ul></section>`).join('')}<p class="crit"><b>${t('criteria')}</b> ${tips(sh.criteria)}</p></article>` : '';
   const hasKata = (belt.kata || []).some(k => /Taikyoku Sono (Ichi|Ni)/.test(k.name));
   $('#app').innerHTML = `<div class="layout"><aside class="rail"><h3>${t('belts')}</h3>${rail}</aside><div>
   <section class="panel hero" style="--bc:${belt.color}"><div><span class="ch">${t('chapter')} ${idx + 1} · ${esc(belt.kyu)}</span>
@@ -88,7 +107,6 @@ function viewBelts(id) {
   <div class="sec"><h2>${t('exam')}</h2><span class="jp">試験</span></div><div class="exam">${examHtml}</div>
   ${techs ? `<div class="sec"><h2>${t('tech')}</h2><span class="jp">技</span></div><div class="techs">${techs}</div>` : ''}
   ${(belt.kata || []).length ? `<div class="sec"><h2>${t('katas')}</h2><span class="jp">型</span></div><div class="krow">${belt.kata.map(k => `<div class="kc"><div><b>${esc(k.name)}</b><span>${esc(k.meaning || '')}</span></div></div>`).join('')}</div>` : ''}
-  ${sheetHtml}
   </div></div>`;
   const app = $('#app');
   app.querySelectorAll('.eg input').forEach(cb => cb.addEventListener('change', () => {
