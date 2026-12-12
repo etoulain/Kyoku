@@ -116,21 +116,31 @@ function viewBelts(id) {
   const reqs = belt.examRequirements[lang];
   const sh = typeof SHEETS !== 'undefined' && (lang === 'en' && typeof SHEETS_EN !== 'undefined' ? SHEETS_EN : SHEETS)[belt.id];
   const g0 = sh ? sheetGroups(sh) : groups(reqs);
-  const techIdx = {}; belt.techniques.forEach((tc, i) => { techIdx[nrm(tc.romaji)] = i; });
-  const matched = new Set();
+  const techKeys = belt.techniques.map(tc => nrm(tc.romaji));
+  const itemKeys = it => it.replace(/\(.*?\)/g, '').split(' : ')[0].split(/\s*=\s*/).map(nrm);
   const g = [];
   g0.forEach(x => {
     if (x.vocab) {
       const cards = x.items.filter(it => !INSTR.test(it)), rest = x.items.filter(it => INSTR.test(it));
       if (cards.length) g.push({ label: x.label, vocab: true, items: cards });
       if (rest.length) g.push({ label: x.label, items: rest });
-    } else {
-      const items = x.items.slice(); items.forEach(it => { const k = techIdx[nrm(it)]; if (k !== undefined) matched.add(k); });
-      if (items.length) g.push({ label: x.label, items });
-    }
+    } else if (x.items.length) g.push({ label: x.label, items: x.items.slice() });
+  });
+  // map item -> technique index (exact name first, then contained name in short items)
+  const used = new Set(), itemTech = {};
+  g.forEach((x, gi) => { if (!x.vocab) x.items.forEach((it, ii) => { const k = techKeys.findIndex((tk, ti) => !used.has(ti) && itemKeys(it).includes(tk)); if (k >= 0) { used.add(k); itemTech[gi + '.' + ii] = k; } }); });
+  g.forEach((x, gi) => { if (!x.vocab) x.items.forEach((it, ii) => { const key = gi + '.' + ii; if (key in itemTech || it.length > 60 || /suivi|followed/i.test(it)) return; const n = ' ' + nrm(it) + ' '; let best = -1; techKeys.forEach((tk, ti) => { if (!used.has(ti) && n.includes(' ' + tk + ' ') && (best < 0 || tk.length > techKeys[best].length)) best = ti; }); if (best >= 0) { used.add(best); itemTech[key] = best; } }); });
+  // leftover techniques join the most relevant group
+  const extra = {};
+  belt.techniques.forEach((tc, ti) => {
+    if (used.has(ti)) return;
+    const re = tc.tag === 'kata' ? /^kata/i : (tc.tag === 'kumite' || tc.tag === 'kihon-waza') ? /^kumite/i : /kihon|ido/i;
+    let gi = g.findIndex(x => !x.vocab && re.test(x.label));
+    if (gi < 0) gi = g.length - 1 - [...g].reverse().findIndex(x => !x.vocab);
+    (extra[gi] = extra[gi] || []).push(ti); used.add(ti);
   });
   const state = chk(belt.id);
-  const total = g.reduce((n, x) => n + (x.vocab ? 0 : x.items.length), 0);
+  const total = g.reduce((n, x) => n + (x.vocab ? 0 : x.items.length), 0) + Object.values(extra).reduce((n, l) => n + l.length, 0);
   const findImg = text => {
     if (typeof getTechniqueFig !== 'function' || text.length > 48 || /suivi|followed| et | and /i.test(text)) return '';
     const tk = nrm(text).split(' ');
@@ -147,7 +157,7 @@ function viewBelts(id) {
     return `<div class="panel tc"><button class="tcb" data-t="${i}"><div class="im">${img || `<span class="jp" style="font-size:40px;color:var(--acc)">${esc(tc.japanese.slice(0, 2))}</span>`}</div><div class="tx"><div class="jpn">${esc(tc.japanese)}</div><h3>${esc(tc.romaji)}</h3><div class="fr">${esc(lang === 'fr' ? tc.french : tc.english)}</div><span class="tag">${esc(tc.tag)}</span><p>${esc(tc.desc[lang])}</p></div></button>${learned(key)}</div>`;
   };
   const miniCard = (it, key) => { const img = findImg(it); return `<div class="panel mc${it.length > 70 ? ' wide' : ''}">${img ? `<div class="im">${img}</div>` : ''}<div class="tx"><b>${tips(it)}</b></div>${learned(key)}</div>`; };
-  const examHtml = g.map((x, gi) => x.vocab ? `<div class="eg vocab"><h4>${esc(x.label || t('exam'))}</h4><div class="flips">${x.items.map(it => { const f = flipData(it); return `<button class="flip" aria-pressed="false" aria-label="${esc(f.term)}"><span class="fi"><span class="ff">${esc(f.term)}<small>${t('flipHint')}</small></span><span class="fb">${esc(f.meaning)}</span></span></button>`; }).join('')}</div></div>` : `<div class="eg cards"><h4>${tips(x.label || t('exam'))}</h4><div class="cardgrid">${x.items.map((it, ii) => { const key = gi + '.' + ii, k = techIdx[nrm(it)]; return k !== undefined ? tcHtml(k, key) : miniCard(it, key); }).join('')}</div></div>`).join('');
+  const examHtml = g.map((x, gi) => x.vocab ? `<div class="eg vocab"><h4>${esc(x.label || t('exam'))}</h4><div class="flips">${x.items.map(it => { const f = flipData(it); return `<button class="flip" aria-pressed="false" aria-label="${esc(f.term)}"><span class="fi"><span class="ff">${esc(f.term)}<small>${t('flipHint')}</small></span><span class="fb">${esc(f.meaning)}</span></span></button>`; }).join('')}</div></div>` : `<div class="eg cards"><h4>${tips(x.label || t('exam'))}</h4><div class="cardgrid">${x.items.map((it, ii) => { const key = gi + '.' + ii, k = itemTech[key]; return k !== undefined ? tcHtml(k, key) : miniCard(it, key); }).join('')}${(extra[gi] || []).map(ti => tcHtml(ti, 't' + ti)).join('')}</div></div>`).join('');
   const done = state.length > total ? total : state.length;
   const pct = total ? done / total : 0;
   const C = 2 * Math.PI * 62;
@@ -155,7 +165,6 @@ function viewBelts(id) {
     const cs = chk(b.id).length;
     return `<a class="chip ${b.id === belt.id ? 'on' : ''}" href="#/belts/${b.id}" style="text-decoration:none"><i style="background:${b.color}"></i>${esc(b.name[lang])}${b.id === myBelt ? `<span class="you">${UI[lang].youLabel}</span>` : ''}</a>`;
   }).join('');
-  const techs = belt.techniques.map((tc, i) => matched.has(i) ? '' : tcHtml(i, null)).join('');
   const hasKata = (belt.kata || []).some(k => /Taikyoku Sono (Ichi|Ni)/.test(k.name));
   $('#app').innerHTML = `<div class="layout"><aside class="rail"><h3>${t('belts')}</h3>${rail}</aside><div>
   <section class="panel hero" style="--bc:${belt.color}"><div><span class="ch">${t('chapter')} ${idx + 1} · ${esc(belt.kyu)}</span>
@@ -164,7 +173,6 @@ function viewBelts(id) {
     <div class="ring"><svg viewBox="0 0 132 132"><circle cx="66" cy="66" r="62" fill="none" stroke="#E7E3DA" stroke-width="7"/><circle cx="66" cy="66" r="62" fill="none" stroke="${belt.color}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(C * pct).toFixed(1)} ${C.toFixed(1)}"/></svg><div><b id="cnt">${done}/${total}</b><small>${t('done')}</small></div></div></section>
   ${hasKata ? `<a class="panel banner" href="#/kata" style="text-decoration:none;margin:0 0 10px"><div><h3>${t('animate')} 型</h3><div style="opacity:.8">${t('animateD')}</div></div><span class="btn">▶ ${t('play')}</span></a>` : ''}
   <div class="sec"><h2>${t('exam')}</h2><span class="jp">試験</span></div><div class="exam">${examHtml}</div>
-  ${techs.trim() ? `<div class="sec"><h2>${t('tech')}</h2><span class="jp">技</span></div><div class="techs">${techs}</div>` : ''}
   </div></div>`;
   const app = $('#app');
   app.querySelectorAll('.tcd input').forEach(cb => cb.addEventListener('change', () => {

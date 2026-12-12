@@ -158,3 +158,8 @@ main{max-width:1180px;margin:0 auto;padding:20px 16px 90px}
 .mc .tx{padding:12px 14px;flex:1;font-size:15px}
 @media(max-width:560px){.mc.wide{grid-column:auto}}
 .cardgrid{align-items:start}
+
+.cardgrid .panel,.eg.cards .panel{overflow:visible}
+.cardgrid .tc .im,.cardgrid .mc .im{border-radius:15px 15px 0 0;overflow:hidden}
+.jp-tip:hover::after,.jp-tip:focus::after{z-index:50;box-shadow:2px 2px 0 var(--acc)}
+.cardgrid{position:relative}.cardgrid .panel:hover{z-index:5}
