@@ -1,8 +1,13 @@
-const CACHE = 'kyokushin-v8';
+const CACHE = 'kyokushin-v9';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
+  './styles.css',
+  './data.js',
+  './kata-engine.js',
+  './app.js',
+  './poster-full.js',
   './poster-imgs.js',
   './technique-imgs.js',
   './icons/icon-192.png',
