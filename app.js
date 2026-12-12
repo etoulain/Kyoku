@@ -56,6 +56,7 @@ function sheetGroups(sh) {
     let cur = { label: trH(s.h), items: [], vocab: voc };
     s.lines.forEach(l => {
       if (l[0] === '§') { if (cur.items.length) out.push(cur); cur = { label: trH(s.h) + ' — ' + trH(l.slice(1).trim()), items: [] }; }
+      else if (voc && /^[A-Z-]+ : [A-Z]{1,6} = /.test(l)) cur.items.push(l);
       else l.split(' · ').map(x => x.trim()).filter(Boolean).forEach(x => cur.items.push(x));
     });
     if (cur.items.length) out.push(cur);
@@ -98,7 +99,7 @@ const INSTR = /^(savoir|be able|vos explications|your explanation)/i;
 function flipData(item) {
   let term = item, meaning = '';
   let m = item.match(/^(.+?) +: +(.+)$/);
-  if (m) { term = m[1]; meaning = m[2]; const q = meaning.match(/^([A-Z]{1,6}) = (.+)$/); if (q) { term = m[1] + ' — ' + q[1]; meaning = q[2]; } }
+  if (m) { term = m[1]; meaning = m[2]; }
   else if ((m = item.match(/^([A-Z]{1,6}) = (.+)$/))) { term = m[1]; meaning = m[2]; }
   const key = nrm(term.replace(/\(.*?\)/g, ''));
   const ex = EXTRA[key];
