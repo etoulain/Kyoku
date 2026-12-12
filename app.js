@@ -77,7 +77,7 @@ function viewBelts(id) {
   const belt = BELTS.find(b => b.id === id) || BELTS.find(b => b.id === myBelt) || BELTS[0];
   const idx = BELTS.indexOf(belt);
   const reqs = belt.examRequirements[lang];
-  const sh = typeof SHEETS !== 'undefined' && SHEETS[belt.id];
+  const sh = typeof SHEETS !== 'undefined' && (lang === 'en' && typeof SHEETS_EN !== 'undefined' ? SHEETS_EN : SHEETS)[belt.id];
   const g = sh ? sheetGroups(sh) : groups(reqs);
   const state = chk(belt.id);
   const total = g.reduce((n, x) => n + x.items.length, 0);

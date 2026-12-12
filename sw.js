@@ -1,4 +1,4 @@
-const CACHE = 'kyokushin-v11';
+const CACHE = 'kyokushin-v12';
 const ASSETS = [
   './',
   './index.html',
@@ -6,6 +6,7 @@ const ASSETS = [
   './styles.css',
   './data.js',
   './sheets.js',
+  './sheets-en.js',
   './kata-engine.js',
   './app.js',
   './technique-imgs.js',
