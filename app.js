@@ -106,7 +106,6 @@ function viewBelts(id) {
   ${hasKata ? `<a class="panel banner" href="#/kata" style="text-decoration:none;margin:0 0 10px"><div><h3>${t('animate')} 型</h3><div style="opacity:.8">${t('animateD')}</div></div><span class="btn">▶ ${t('play')}</span></a>` : ''}
   <div class="sec"><h2>${t('exam')}</h2><span class="jp">試験</span></div><div class="exam">${examHtml}</div>
   ${techs ? `<div class="sec"><h2>${t('tech')}</h2><span class="jp">技</span></div><div class="techs">${techs}</div>` : ''}
-  ${(belt.kata || []).length ? `<div class="sec"><h2>${t('katas')}</h2><span class="jp">型</span></div><div class="krow">${belt.kata.map(k => `<div class="kc"><div><b>${esc(k.name)}</b><span>${esc(k.meaning || '')}</span></div></div>`).join('')}</div>` : ''}
   </div></div>`;
   const app = $('#app');
   app.querySelectorAll('.eg input').forEach(cb => cb.addEventListener('change', () => {
