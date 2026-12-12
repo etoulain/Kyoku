@@ -125,16 +125,29 @@ function viewBelts(id) {
       if (cards.length) g.push({ label: x.label, vocab: true, items: cards });
       if (rest.length) g.push({ label: x.label, items: rest });
     } else {
-      const items = x.items.filter(it => { const k = techIdx[nrm(it)]; if (k !== undefined) { matched.add(k); return false; } return true; });
+      const items = x.items.slice(); items.forEach(it => { const k = techIdx[nrm(it)]; if (k !== undefined) matched.add(k); });
       if (items.length) g.push({ label: x.label, items });
     }
   });
   const state = chk(belt.id);
-  const total = g.reduce((n, x) => n + (x.vocab ? 0 : x.items.length), 0) + matched.size;
-  const examHtml = g.map((x, gi) => x.vocab ? `<div class="eg vocab"><h4>${esc(x.label || t('exam'))}</h4><div class="flips">${x.items.map(it => { const f = flipData(it); return `<button class="flip" aria-pressed="false" aria-label="${esc(f.term)}"><span class="fi"><span class="ff">${esc(f.term)}<small>${t('flipHint')}</small></span><span class="fb">${esc(f.meaning)}</span></span></button>`; }).join('')}</div></div>` : `<div class="eg"><h4>${tips(x.label || t('exam'))}</h4><ul>${x.items.map((it, ii) => {
-    const key = gi + '.' + ii;
-    return `<li><label><input type="checkbox" data-k="${key}" ${state.includes(key) ? 'checked' : ''}><span>${tips(it)}</span></label></li>`;
-  }).join('')}</ul></div>`).join('');
+  const total = g.reduce((n, x) => n + (x.vocab ? 0 : x.items.length), 0);
+  const findImg = text => {
+    if (typeof getTechniqueFig !== 'function' || text.length > 48 || /suivi|followed| et | and /i.test(text)) return '';
+    const tk = nrm(text).split(' ');
+    for (let len = tk.length; len >= 2; len--) for (let s = 0; s + len <= tk.length; s++) {
+      const c = tk.slice(s, s + len).join('-');
+      if (TECHNIQUE_IMAGE_PATHS[c] || TECHNIQUE_IMAGE_ALIASES[c]) return getTechniqueFig(c, text) || '';
+    }
+    return '';
+  };
+  const learned = key => key ? `<label class="tcd"><input type="checkbox" data-k="${key}" ${state.includes(key) ? 'checked' : ''}><span>${t('learned')}</span></label>` : '';
+  const tcHtml = (i, key) => {
+    const tc = belt.techniques[i];
+    const img = (typeof getTechniqueFig === 'function' && getTechniqueFig(tc.posterKey || tc.romaji, tc.romaji)) || '';
+    return `<div class="panel tc"><button class="tcb" data-t="${i}"><div class="im">${img || `<span class="jp" style="font-size:40px;color:var(--acc)">${esc(tc.japanese.slice(0, 2))}</span>`}</div><div class="tx"><div class="jpn">${esc(tc.japanese)}</div><h3>${esc(tc.romaji)}</h3><div class="fr">${esc(lang === 'fr' ? tc.french : tc.english)}</div><span class="tag">${esc(tc.tag)}</span><p>${esc(tc.desc[lang])}</p></div></button>${learned(key)}</div>`;
+  };
+  const miniCard = (it, key) => { const img = findImg(it); return `<div class="panel mc${it.length > 70 ? ' wide' : ''}">${img ? `<div class="im">${img}</div>` : ''}<div class="tx"><b>${tips(it)}</b></div>${learned(key)}</div>`; };
+  const examHtml = g.map((x, gi) => x.vocab ? `<div class="eg vocab"><h4>${esc(x.label || t('exam'))}</h4><div class="flips">${x.items.map(it => { const f = flipData(it); return `<button class="flip" aria-pressed="false" aria-label="${esc(f.term)}"><span class="fi"><span class="ff">${esc(f.term)}<small>${t('flipHint')}</small></span><span class="fb">${esc(f.meaning)}</span></span></button>`; }).join('')}</div></div>` : `<div class="eg cards"><h4>${tips(x.label || t('exam'))}</h4><div class="cardgrid">${x.items.map((it, ii) => { const key = gi + '.' + ii, k = techIdx[nrm(it)]; return k !== undefined ? tcHtml(k, key) : miniCard(it, key); }).join('')}</div></div>`).join('');
   const done = state.length > total ? total : state.length;
   const pct = total ? done / total : 0;
   const C = 2 * Math.PI * 62;
@@ -142,10 +155,7 @@ function viewBelts(id) {
     const cs = chk(b.id).length;
     return `<a class="chip ${b.id === belt.id ? 'on' : ''}" href="#/belts/${b.id}" style="text-decoration:none"><i style="background:${b.color}"></i>${esc(b.name[lang])}${b.id === myBelt ? `<span class="you">${UI[lang].youLabel}</span>` : ''}</a>`;
   }).join('');
-  const techs = belt.techniques.map((tc, i) => {
-    const img = (typeof getTechniqueFig === 'function' && getTechniqueFig(tc.posterKey || tc.romaji, tc.romaji)) || '';
-    return `<div class="panel tc"><button class="tcb" data-t="${i}"><div class="im">${img || `<span class="jp" style="font-size:40px;color:var(--acc)">${esc(tc.japanese.slice(0, 2))}</span>`}</div><div class="tx"><div class="jpn">${esc(tc.japanese)}</div><h3>${esc(tc.romaji)}</h3><div class="fr">${esc(lang === 'fr' ? tc.french : tc.english)}</div><span class="tag">${esc(tc.tag)}</span><p>${esc(tc.desc[lang])}</p></div></button>${matched.has(i) ? `<label class="tcd"><input type="checkbox" data-k="t${i}" ${state.includes('t' + i) ? 'checked' : ''}><span>${t('learned')}</span></label>` : ''}</div>`;
-  }).join('');
+  const techs = belt.techniques.map((tc, i) => matched.has(i) ? '' : tcHtml(i, null)).join('');
   const hasKata = (belt.kata || []).some(k => /Taikyoku Sono (Ichi|Ni)/.test(k.name));
   $('#app').innerHTML = `<div class="layout"><aside class="rail"><h3>${t('belts')}</h3>${rail}</aside><div>
   <section class="panel hero" style="--bc:${belt.color}"><div><span class="ch">${t('chapter')} ${idx + 1} · ${esc(belt.kyu)}</span>
@@ -154,10 +164,10 @@ function viewBelts(id) {
     <div class="ring"><svg viewBox="0 0 132 132"><circle cx="66" cy="66" r="62" fill="none" stroke="#E7E3DA" stroke-width="7"/><circle cx="66" cy="66" r="62" fill="none" stroke="${belt.color}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(C * pct).toFixed(1)} ${C.toFixed(1)}"/></svg><div><b id="cnt">${done}/${total}</b><small>${t('done')}</small></div></div></section>
   ${hasKata ? `<a class="panel banner" href="#/kata" style="text-decoration:none;margin:0 0 10px"><div><h3>${t('animate')} 型</h3><div style="opacity:.8">${t('animateD')}</div></div><span class="btn">▶ ${t('play')}</span></a>` : ''}
   <div class="sec"><h2>${t('exam')}</h2><span class="jp">試験</span></div><div class="exam">${examHtml}</div>
-  ${techs ? `<div class="sec"><h2>${t('tech')}</h2><span class="jp">技</span></div><div class="techs">${techs}</div>` : ''}
+  ${techs.trim() ? `<div class="sec"><h2>${t('tech')}</h2><span class="jp">技</span></div><div class="techs">${techs}</div>` : ''}
   </div></div>`;
   const app = $('#app');
-  app.querySelectorAll('.eg input, .tcd input').forEach(cb => cb.addEventListener('change', () => {
+  app.querySelectorAll('.tcd input').forEach(cb => cb.addEventListener('change', () => {
     const s = new Set(chk(belt.id)); cb.checked ? s.add(cb.dataset.k) : s.delete(cb.dataset.k);
     store.set('kyokushin-check-' + belt.id, JSON.stringify([...s]));
     const d = Math.min(s.size, total);
