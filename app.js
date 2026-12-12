@@ -6,12 +6,17 @@ const store = {
 };
 let lang = store.get('kyokushin-lang', (navigator.language || '').startsWith('fr') ? 'fr' : 'en');
 let myBelt = store.get('kyokushin-my-belt', 'orange');
-const ORDER = ['orange', 'blue', 'yellow', 'green', 'brown', 'brown1', 'black', 'brown2kyu', 'brown1kyu', 'shodan'];
+const ORDER = ['orange', 'blue', 'blue8', 'yellow', 'green', 'brown', 'brown1', 'black', 'brown2kyu', 'brown1kyu', 'shodan'];
+if (!belts.find(b => b.id === 'blue8') && typeof SHEETS !== 'undefined') {
+  const ex = SHEETS.blue8.sections.flatMap(s => s.lines.filter(l => l[0] !== '§').map(l => s.h.toUpperCase() + ' — ' + l));
+  belts.push({ id: 'blue8', name: { en: 'Blue Belt', fr: 'Ceinture Bleue' }, nameJP: '青帯', kyu: '8th Kyu', color: '#2F6FD6',
+    desc: { en: 'The aim of Karate-Do: mastering the mind through mastering the body. (Requirements shown in the dojo\'s original French.)', fr: 'Le but du Karate-Do : la maîtrise de l\'esprit à travers celle du corps.' },
+    examRequirements: { en: ex, fr: ex }, techniques: [], kata: [{ name: 'Pinan Sono Ichi', meaning: 'Pinan 1' }] });
+}
 const BELTS = ORDER.map(id => belts.find(b => b.id === id)).filter(Boolean);
-const BELT_POSTERS = { orange: '10-orange', blue: '09-orange-stripe', yellow: '07-blue-stripe', green: '06-yellow', brown: '05-yellow-stripe', brown1: '04-green', black: '03-green-stripe', brown2kyu: '02-brown', brown1kyu: '01-brown' };
 const T = {
-  en: { belts: 'Belts', kata: 'Kata', gloss: 'Glossary', chapter: 'Chapter', ready: 'Ready', exam: 'Exam checklist', tech: 'Techniques', katas: 'Kata', done: 'done', mine: 'My belt', play: 'Play', pause: 'Pause', replay: 'Replay', prev: 'Prev', next: 'Next', soon: 'soon', moves: 'Moves', embusen: 'Embusen — floor path', search: 'Search a term…', watch: 'Watch', animate: 'Watch the kata animated', animateD: 'Taikyoku Sono Ichi & Ni — step by step', sheet: 'Belt sheet', libTitle: 'Kyokushin katas', set: 'Set as my belt', verify: 'Sequence from public sources — check it with your sensei.', now: 'Move', of: 'of', ttl: 'Path of the Belt', sub: 'Kyokushin study guide' },
-  fr: { belts: 'Ceintures', kata: 'Kata', gloss: 'Glossaire', chapter: 'Chapitre', ready: 'Prêt', exam: 'Liste d\'examen', tech: 'Techniques', katas: 'Kata', done: 'fait', mine: 'Ma ceinture', play: 'Lecture', pause: 'Pause', replay: 'Rejouer', prev: 'Préc.', next: 'Suiv.', soon: 'bientôt', moves: 'Mouvements', embusen: 'Embusen — tracé au sol', search: 'Chercher un terme…', watch: 'Voir', animate: 'Voir le kata animé', animateD: 'Taikyoku Sono Ichi & Ni — pas à pas', sheet: 'Fiche ceinture', libTitle: 'Katas Kyokushin', set: 'Définir comme ma ceinture', verify: 'Séquence issue de sources publiques — à vérifier avec ton sensei.', now: 'Mouvement', of: 'sur', ttl: 'La Voie de la Ceinture', sub: 'Guide d\'étude Kyokushin' }
+  en: { belts: 'Belts', kata: 'Kata', gloss: 'Glossary', chapter: 'Chapter', ready: 'Ready', exam: 'Exam checklist', tech: 'Techniques', katas: 'Kata', done: 'done', mine: 'My belt', play: 'Play', pause: 'Pause', replay: 'Replay', prev: 'Prev', next: 'Next', soon: 'soon', moves: 'Moves', embusen: 'Embusen — floor path', search: 'Search a term…', watch: 'Watch', animate: 'Watch the kata animated', animateD: 'Taikyoku Sono Ichi & Ni — step by step', sheet: 'Dojo sheet', sheetNote: 'Transcribed from the dojo\'s printed sheet — original French.', criteria: 'Evaluation criteria:', libTitle: 'Kyokushin katas', set: 'Set as my belt', verify: 'Sequence from public sources — check it with your sensei.', now: 'Move', of: 'of', ttl: 'Path of the Belt', sub: 'Kyokushin study guide' },
+  fr: { belts: 'Ceintures', kata: 'Kata', gloss: 'Glossaire', chapter: 'Chapitre', ready: 'Prêt', exam: 'Liste d\'examen', tech: 'Techniques', katas: 'Kata', done: 'fait', mine: 'Ma ceinture', play: 'Lecture', pause: 'Pause', replay: 'Rejouer', prev: 'Préc.', next: 'Suiv.', soon: 'bientôt', moves: 'Mouvements', embusen: 'Embusen — tracé au sol', search: 'Chercher un terme…', watch: 'Voir', animate: 'Voir le kata animé', animateD: 'Taikyoku Sono Ichi & Ni — pas à pas', sheet: 'Fiche du dojo', sheetNote: '', criteria: 'Critères d\'évaluation :', libTitle: 'Katas Kyokushin', set: 'Définir comme ma ceinture', verify: 'Séquence issue de sources publiques — à vérifier avec ton sensei.', now: 'Mouvement', of: 'sur', ttl: 'La Voie de la Ceinture', sub: 'Guide d\'étude Kyokushin' }
 };
 const t = k => T[lang][k];
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -71,7 +76,8 @@ function viewBelts(id) {
     const img = (typeof getTechniqueFig === 'function' && getTechniqueFig(tc.posterKey || tc.romaji, tc.romaji)) || '';
     return `<button class="panel tc" data-t="${i}"><div class="im">${img || `<span class="jp" style="font-size:40px;color:var(--acc)">${esc(tc.japanese.slice(0, 2))}</span>`}</div><div class="tx"><div class="jpn">${esc(tc.japanese)}</div><h3>${esc(tc.romaji)}</h3><div class="fr">${esc(lang === 'fr' ? tc.french : tc.english)}</div><span class="tag">${esc(tc.tag)}</span><p>${esc(tc.desc[lang])}</p></div></button>`;
   }).join('');
-  const poster = BELT_POSTERS[belt.id];
+  const sh = typeof SHEETS !== 'undefined' && SHEETS[belt.id];
+  const sheetHtml = sh ? `<div class="sec"><h2>${t('sheet')}</h2><span class="jp">帳</span></div><article class="panel sheetx"><h3>${esc(sh.title)}</h3>${lang === 'en' ? `<p class="note">${t('sheetNote')}</p>` : ''}${sh.intro.map(l => `<p class="intro">${tips(l)}</p>`).join('')}${sh.sections.map(s => `<section><h4>${esc(s.h)}</h4><ul>${s.lines.map(l => l[0] === '§' ? `<li class="sub">${tips(l.slice(1).trim())}</li>` : `<li>${tips(l)}</li>`).join('')}</ul></section>`).join('')}<p class="crit"><b>${t('criteria')}</b> ${tips(sh.criteria)}</p></article>` : '';
   const hasKata = (belt.kata || []).some(k => /Taikyoku Sono (Ichi|Ni)/.test(k.name));
   $('#app').innerHTML = `<div class="layout"><aside class="rail"><h3>${t('belts')}</h3>${rail}</aside><div>
   <section class="panel hero" style="--bc:${belt.color}"><div><span class="ch">${t('chapter')} ${idx + 1} · ${esc(belt.kyu)}</span>
@@ -80,9 +86,9 @@ function viewBelts(id) {
     <div class="ring"><svg viewBox="0 0 132 132"><circle cx="66" cy="66" r="62" fill="none" stroke="#E7E3DA" stroke-width="7"/><circle cx="66" cy="66" r="62" fill="none" stroke="${belt.color}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(C * pct).toFixed(1)} ${C.toFixed(1)}"/></svg><div><b id="cnt">${done}/${total}</b><small>${t('done')}</small></div></div></section>
   ${hasKata ? `<a class="panel banner" href="#/kata" style="text-decoration:none;margin:0 0 10px"><div><h3>${t('animate')} 型</h3><div style="opacity:.8">${t('animateD')}</div></div><span class="btn">▶ ${t('play')}</span></a>` : ''}
   <div class="sec"><h2>${t('exam')}</h2><span class="jp">試験</span></div><div class="exam">${examHtml}</div>
-  <div class="sec"><h2>${t('tech')}</h2><span class="jp">技</span></div><div class="techs">${techs}</div>
+  ${techs ? `<div class="sec"><h2>${t('tech')}</h2><span class="jp">技</span></div><div class="techs">${techs}</div>` : ''}
   ${(belt.kata || []).length ? `<div class="sec"><h2>${t('katas')}</h2><span class="jp">型</span></div><div class="krow">${belt.kata.map(k => `<div class="kc"><div><b>${esc(k.name)}</b><span>${esc(k.meaning || '')}</span></div></div>`).join('')}</div>` : ''}
-  ${poster ? `<div class="sec"><h2>${t('sheet')}</h2></div><div class="sheet"><img loading="lazy" src="img/belts/${poster}.jpeg" alt="${esc(belt.name[lang])}"></div>` : ''}
+  ${sheetHtml}
   </div></div>`;
   const app = $('#app');
   app.querySelectorAll('.eg input').forEach(cb => cb.addEventListener('change', () => {
