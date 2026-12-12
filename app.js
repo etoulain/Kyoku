@@ -15,8 +15,8 @@ if (!belts.find(b => b.id === 'blue8') && typeof SHEETS !== 'undefined') {
 }
 const BELTS = ORDER.map(id => belts.find(b => b.id === id)).filter(Boolean);
 const T = {
-  en: { belts: 'Belts', kata: 'Kata', gloss: 'Glossary', chapter: 'Chapter', ready: 'Ready', exam: 'Exam checklist', tech: 'Techniques', katas: 'Kata', done: 'done', mine: 'My belt', play: 'Play', pause: 'Pause', replay: 'Replay', prev: 'Prev', next: 'Next', soon: 'soon', moves: 'Moves', embusen: 'Embusen — floor path', search: 'Search a term…', watch: 'Watch', animate: 'Watch the kata animated', animateD: 'Taikyoku Sono Ichi & Ni — step by step', sheet: 'Dojo sheet', sheetNote: 'Transcribed from the dojo\'s printed sheet — original French.', criteria: 'Evaluation criteria:', libTitle: 'Kyokushin katas', set: 'Set as my belt', verify: 'Sequence from public sources — check it with your sensei.', now: 'Move', of: 'of', ttl: 'Path of the Belt', sub: 'Kyokushin study guide' },
-  fr: { belts: 'Ceintures', kata: 'Kata', gloss: 'Glossaire', chapter: 'Chapitre', ready: 'Prêt', exam: 'Liste d\'examen', tech: 'Techniques', katas: 'Kata', done: 'fait', mine: 'Ma ceinture', play: 'Lecture', pause: 'Pause', replay: 'Rejouer', prev: 'Préc.', next: 'Suiv.', soon: 'bientôt', moves: 'Mouvements', embusen: 'Embusen — tracé au sol', search: 'Chercher un terme…', watch: 'Voir', animate: 'Voir le kata animé', animateD: 'Taikyoku Sono Ichi & Ni — pas à pas', sheet: 'Fiche du dojo', sheetNote: '', criteria: 'Critères d\'évaluation :', libTitle: 'Katas Kyokushin', set: 'Définir comme ma ceinture', verify: 'Séquence issue de sources publiques — à vérifier avec ton sensei.', now: 'Mouvement', of: 'sur', ttl: 'La Voie de la Ceinture', sub: 'Guide d\'étude Kyokushin' }
+  en: { belts: 'Belts', kata: 'Kata', gloss: 'Glossary', chapter: 'Chapter', ready: 'Ready', exam: 'Exam checklist', tech: 'Techniques', katas: 'Kata', done: 'done', mine: 'My belt', play: 'Play', pause: 'Pause', replay: 'Replay', prev: 'Prev', next: 'Next', soon: 'soon', moves: 'Moves', embusen: 'Embusen — floor path', search: 'Search a term…', watch: 'Watch', animate: 'Watch the kata animated', animateD: 'Taikyoku Sono Ichi & Ni — step by step', flipHint: 'tap to flip', learned: 'Learned', sheet: 'Dojo sheet', sheetNote: 'Transcribed from the dojo\'s printed sheet — original French.', criteria: 'Evaluation criteria:', libTitle: 'Kyokushin katas', set: 'Set as my belt', verify: 'Sequence from public sources — check it with your sensei.', now: 'Move', of: 'of', ttl: 'Path of the Belt', sub: 'Kyokushin study guide' },
+  fr: { belts: 'Ceintures', kata: 'Kata', gloss: 'Glossaire', chapter: 'Chapitre', ready: 'Prêt', exam: 'Liste d\'examen', tech: 'Techniques', katas: 'Kata', done: 'fait', mine: 'Ma ceinture', play: 'Lecture', pause: 'Pause', replay: 'Rejouer', prev: 'Préc.', next: 'Suiv.', soon: 'bientôt', moves: 'Mouvements', embusen: 'Embusen — tracé au sol', search: 'Chercher un terme…', watch: 'Voir', animate: 'Voir le kata animé', animateD: 'Taikyoku Sono Ichi & Ni — pas à pas', flipHint: 'touche pour retourner', learned: 'Appris', sheet: 'Fiche du dojo', sheetNote: '', criteria: 'Critères d\'évaluation :', libTitle: 'Katas Kyokushin', set: 'Définir comme ma ceinture', verify: 'Séquence issue de sources publiques — à vérifier avec ton sensei.', now: 'Mouvement', of: 'sur', ttl: 'La Voie de la Ceinture', sub: 'Guide d\'étude Kyokushin' }
 };
 const t = k => T[lang][k];
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -36,7 +36,7 @@ function groups(reqs) {
     const i = r.lastIndexOf(' — ');
     const label = i < 0 ? '' : r.slice(0, i), content = i < 0 ? r : r.slice(i + 3);
     let g = out[out.length - 1];
-    if (!g || g.label !== label) { g = { label, items: [] }; out.push(g); }
+    if (!g || g.label !== label) { g = { label, items: [], vocab: /^vocab/i.test(label) }; out.push(g); }
     content.split(' · ').map(s => s.trim()).filter(Boolean).forEach(s => g.items.push(s));
   });
   return out;
@@ -49,9 +49,11 @@ function trH(s) {
 }
 function sheetGroups(sh) {
   const out = [];
-  if (sh.intro.length) out.push({ label: lang === 'fr' ? 'Présentation' : 'Introduction', items: sh.intro.slice() });
+  const intro = sh.intro.filter(l => !/^(La pratique|Martial arts practice|Le but du|The aim of)/.test(l));
+  if (intro.length) out.push({ label: lang === 'fr' ? 'Présentation' : 'Introduction', items: intro });
   sh.sections.forEach(s => {
-    let cur = { label: trH(s.h), items: [] };
+    const voc = /signification/i.test(s.h);
+    let cur = { label: trH(s.h), items: [], vocab: voc };
     s.lines.forEach(l => {
       if (l[0] === '§') { if (cur.items.length) out.push(cur); cur = { label: trH(s.h) + ' — ' + trH(l.slice(1).trim()), items: [] }; }
       else l.split(' · ').map(x => x.trim()).filter(Boolean).forEach(x => cur.items.push(x));
@@ -73,17 +75,63 @@ function chrome(route) {
 }
 
 /* ---------- belts ---------- */
+
+const nrm = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const GN = {}; Object.keys(GLOSSARY).forEach(k => GN[nrm(k)] = GLOSSARY[k]);
+const EXTRA = {
+  'mokuso': ['Silent meditation (start/end of class)', 'Méditation silencieuse (début/fin de cours)'], 'mokuso yame': ['End of meditation', 'Fin de la méditation'],
+  'morote uke': ['Double block (both forearms)', 'Blocage double (deux avant-bras)'], 'mae te tsuki': ['Punch with the front hand', 'Coup de poing de la main avant'],
+  'hiza': ['Knee', 'Genou'], 'kake': ['Hook (as in Kake Geri, hooking kick)', 'Crochet (Kake Geri : coup de pied en crochet)'], 'ago': ['Chin', 'Menton'], 'age': ['Rising / upward', 'Montant, vers le haut'],
+  'keiko geiko': ['Practice, training', 'Entraînement, pratique'], 'keiko': ['Practice, training', 'Entraînement, pratique'], 'kohai sempai': ['Junior student – senior student', 'Élève junior – élève plus ancien'],
+  'kyu': ['Student grade (below black belt)', 'Grade d\'élève (avant la ceinture noire)'], 'dan': ['Black-belt grade', 'Grade de ceinture noire'],
+  'shidoin': ['Instructor', 'Instructeur'], 'sensei': ['Teacher', 'Professeur'], 'shihan': ['Expert / master teacher', 'Expert, maître'],
+  'kokyu ho': ['Breathing method', 'Méthode de respiration'], 'shinkokyu ho': ['Deep-breathing method', 'Méthode de respiration profonde'],
+  'nukite': ['Spear hand (fingertip thrust); nihon = 2 fingers, yonhon = 4 fingers', 'Main en lance (pointe des doigts) ; nihon = 2 doigts, yonhon = 4 doigts'],
+  'sakutsu': ['Collarbone (sakotsu), a striking target', 'Clavicule (sakotsu), cible de frappe'], 'migi ashi mae': ['Right foot forward', 'Pied droit devant'], 'hidari ashi ushiro': ['Left foot back', 'Pied gauche derrière'],
+  'shiai': ['Tournament match', 'Combat de compétition'], 'kata en ura': ['Kata performed in reverse (ura)', 'Kata exécuté en inversé (ura)'],
+  'kaiten maeni': ['Turning movement, advancing', 'Rotation en avançant'], 'kaiten sagari': ['Turning movement, retreating', 'Rotation en reculant'],
+  'yonjugo do': ['45 degrees', '45 degrés'], 'aka': ['Red', 'Rouge'], 'shiro': ['White', 'Blanc'], 'jogai': ['Out of the ring / out of bounds', 'Hors de l\'aire de combat'],
+  'zoko': ['Continue (resume the fight)', 'Continuer (reprendre le combat)'], 'kachi': ['Win, victory', 'Victoire'], 'chui': ['Warning', 'Avertissement'],
+  'enkei': ['Circular / round', 'Circulaire'], 'ryu': ['Style, school', 'Style, école'],
+};
+const INSTR = /^(savoir|be able|vos explications|your explanation)/i;
+function flipData(item) {
+  let term = item, meaning = '';
+  let m = item.match(/^(.+?) +: +(.+)$/);
+  if (m) { term = m[1]; meaning = m[2]; const q = meaning.match(/^([A-Z]{1,6}) = (.+)$/); if (q) { term = m[1] + ' — ' + q[1]; meaning = q[2]; } }
+  else if ((m = item.match(/^([A-Z]{1,6}) = (.+)$/))) { term = m[1]; meaning = m[2]; }
+  const key = nrm(term.replace(/\(.*?\)/g, ''));
+  const ex = EXTRA[key];
+  if (ex) meaning = ex[lang === 'fr' ? 1 : 0];
+  if (!meaning) { const p = term.match(/^(.*?)\s*\((.+)\)\s*$/); if (p) { term = p[1]; meaning = p[2]; } }
+  if (!meaning) { const parts = term.split(/\s*=\s*/); for (const p of parts) { const g = GN[nrm(p)] || (EXTRA[nrm(p)] || [])[lang === 'fr' ? 1 : 0]; if (g) { meaning = g; break; } } }
+  if (!meaning) meaning = GN[key] || (lang === 'fr' ? 'Pas encore défini ici — demande à ton sensei.' : 'Not defined here yet — ask your sensei.');
+  return { term: term.trim(), meaning: meaning.charAt(0).toUpperCase() + meaning.slice(1) };
+}
+
 function viewBelts(id) {
   const belt = BELTS.find(b => b.id === id) || BELTS.find(b => b.id === myBelt) || BELTS[0];
   const idx = BELTS.indexOf(belt);
   const reqs = belt.examRequirements[lang];
   const sh = typeof SHEETS !== 'undefined' && (lang === 'en' && typeof SHEETS_EN !== 'undefined' ? SHEETS_EN : SHEETS)[belt.id];
-  const g = sh ? sheetGroups(sh) : groups(reqs);
+  const g0 = sh ? sheetGroups(sh) : groups(reqs);
+  const techIdx = {}; belt.techniques.forEach((tc, i) => { techIdx[nrm(tc.romaji)] = i; });
+  const matched = new Set();
+  const g = [];
+  g0.forEach(x => {
+    if (x.vocab) {
+      const cards = x.items.filter(it => !INSTR.test(it)), rest = x.items.filter(it => INSTR.test(it));
+      if (cards.length) g.push({ label: x.label, vocab: true, items: cards });
+      if (rest.length) g.push({ label: x.label, items: rest });
+    } else {
+      const items = x.items.filter(it => { const k = techIdx[nrm(it)]; if (k !== undefined) { matched.add(k); return false; } return true; });
+      if (items.length) g.push({ label: x.label, items });
+    }
+  });
   const state = chk(belt.id);
-  const total = g.reduce((n, x) => n + x.items.length, 0);
-  let n = 0;
-  const examHtml = g.map((x, gi) => `<div class="eg"><h4>${tips(x.label || t('exam'))}</h4><ul>${x.items.map((it, ii) => {
-    const key = gi + '.' + ii; n++;
+  const total = g.reduce((n, x) => n + (x.vocab ? 0 : x.items.length), 0) + matched.size;
+  const examHtml = g.map((x, gi) => x.vocab ? `<div class="eg vocab"><h4>${esc(x.label || t('exam'))}</h4><div class="flips">${x.items.map(it => { const f = flipData(it); return `<button class="flip" aria-pressed="false" aria-label="${esc(f.term)}"><span class="fi"><span class="ff">${esc(f.term)}<small>${t('flipHint')}</small></span><span class="fb">${esc(f.meaning)}</span></span></button>`; }).join('')}</div></div>` : `<div class="eg"><h4>${tips(x.label || t('exam'))}</h4><ul>${x.items.map((it, ii) => {
+    const key = gi + '.' + ii;
     return `<li><label><input type="checkbox" data-k="${key}" ${state.includes(key) ? 'checked' : ''}><span>${tips(it)}</span></label></li>`;
   }).join('')}</ul></div>`).join('');
   const done = state.length > total ? total : state.length;
@@ -95,7 +143,7 @@ function viewBelts(id) {
   }).join('');
   const techs = belt.techniques.map((tc, i) => {
     const img = (typeof getTechniqueFig === 'function' && getTechniqueFig(tc.posterKey || tc.romaji, tc.romaji)) || '';
-    return `<button class="panel tc" data-t="${i}"><div class="im">${img || `<span class="jp" style="font-size:40px;color:var(--acc)">${esc(tc.japanese.slice(0, 2))}</span>`}</div><div class="tx"><div class="jpn">${esc(tc.japanese)}</div><h3>${esc(tc.romaji)}</h3><div class="fr">${esc(lang === 'fr' ? tc.french : tc.english)}</div><span class="tag">${esc(tc.tag)}</span><p>${esc(tc.desc[lang])}</p></div></button>`;
+    return `<div class="panel tc"><button class="tcb" data-t="${i}"><div class="im">${img || `<span class="jp" style="font-size:40px;color:var(--acc)">${esc(tc.japanese.slice(0, 2))}</span>`}</div><div class="tx"><div class="jpn">${esc(tc.japanese)}</div><h3>${esc(tc.romaji)}</h3><div class="fr">${esc(lang === 'fr' ? tc.french : tc.english)}</div><span class="tag">${esc(tc.tag)}</span><p>${esc(tc.desc[lang])}</p></div></button>${matched.has(i) ? `<label class="tcd"><input type="checkbox" data-k="t${i}" ${state.includes('t' + i) ? 'checked' : ''}><span>${t('learned')}</span></label>` : ''}</div>`;
   }).join('');
   const hasKata = (belt.kata || []).some(k => /Taikyoku Sono (Ichi|Ni)/.test(k.name));
   $('#app').innerHTML = `<div class="layout"><aside class="rail"><h3>${t('belts')}</h3>${rail}</aside><div>
@@ -108,18 +156,19 @@ function viewBelts(id) {
   ${techs ? `<div class="sec"><h2>${t('tech')}</h2><span class="jp">技</span></div><div class="techs">${techs}</div>` : ''}
   </div></div>`;
   const app = $('#app');
-  app.querySelectorAll('.eg input').forEach(cb => cb.addEventListener('change', () => {
+  app.querySelectorAll('.eg input, .tcd input').forEach(cb => cb.addEventListener('change', () => {
     const s = new Set(chk(belt.id)); cb.checked ? s.add(cb.dataset.k) : s.delete(cb.dataset.k);
     store.set('kyokushin-check-' + belt.id, JSON.stringify([...s]));
     const d = Math.min(s.size, total);
     $('#cnt').textContent = d + '/' + total;
     app.querySelector('.ring circle:last-of-type').setAttribute('stroke-dasharray', (C * (total ? d / total : 0)).toFixed(1) + ' ' + C.toFixed(1));
   }));
-  app.querySelectorAll('.tc').forEach(b => b.addEventListener('click', () => {
+  app.querySelectorAll('.tcb').forEach(b => b.addEventListener('click', () => {
     const tc = belt.techniques[+b.dataset.t];
     openModal(`<h2>${esc(tc.romaji)} <span class="jp">${esc(tc.japanese)}</span></h2><p>${esc(tc.desc[lang])}</p>` +
       (typeof getTechniqueFig === 'function' ? (getTechniqueFig(tc.posterKey || tc.romaji, tc.romaji) || '') : '') + (tc.video ? `<p><a class="btn" target="_blank" rel="noopener" href="${esc(tc.video)}">▶ ${UI[lang].watchShort.replace('▶ ', '')}</a></p>` : ''));
   }));
+  app.querySelectorAll('.flip').forEach(f => f.addEventListener('click', () => { const on = f.classList.toggle('on'); f.setAttribute('aria-pressed', on); }));
   const sm = $('#setmine'); if (sm) sm.onclick = () => { myBelt = belt.id; store.set('kyokushin-my-belt', myBelt); route(); };
   const ra = $('.rail .chip.on'); if (ra && ra.scrollIntoView) ra.scrollIntoView({ block: 'nearest', inline: 'center' });
 }
