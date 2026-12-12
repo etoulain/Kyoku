@@ -1,4 +1,4 @@
-const CACHE = 'kyokushin-v9';
+const CACHE = 'kyokushin-v10';
 const ASSETS = [
   './',
   './index.html',
@@ -7,8 +7,6 @@ const ASSETS = [
   './data.js',
   './kata-engine.js',
   './app.js',
-  './poster-full.js',
-  './poster-imgs.js',
   './technique-imgs.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -35,7 +33,6 @@ const ASSETS = [
   './img/dachi/re-no-ji-dachi.png',
   './img/dachi/sanchin-dachi.png',
   './img/dachi/zenkutsu-dachi.png',
-  './img/karate-techniques.jpeg',
   './img/keri-waza/mae-geri.png',
   './img/keri-waza/mae-hiza-geri.png',
   './img/keri-waza/mawashi-geri.png',

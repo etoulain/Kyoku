@@ -135,6 +135,7 @@ class Component extends DCLogic {
     if (ph < 0.4) pose = lerp(A, B, ease(ph / 0.4));
     else if (ph < 0.62) pose = lerp(B, C, ease((ph - 0.4) / 0.22));
     else pose = C;
+    if (this.props.pose) pose = this.props.pose;
     const ch = cute(pose);
     const hp = ch.hip, sh = ch.shoulder;
     const nvx = sh[0] - hp[0], nvy = sh[1] - hp[1], nl = Math.hypot(nvx, nvy) || 1;
@@ -294,5 +295,5 @@ class Component extends DCLogic {
     t = t.replace(/<sc-if value="\{\{([^}]+)\}\}"[^>]*>([\s\S]*?)<\/sc-if>/g, (m, p, inner) => (get(v, p.trim()) ? inner : ''));
     return t.replace(/\{\{([^}]+)\}\}/g, (m, p) => { const x = get(v, p.trim()); return x == null ? '' : x; });
   }
-  return { Component, TPL, render, SEQ };
+  return { Component, TPL, render, SEQ, cute };
 })();

@@ -68,7 +68,7 @@ function viewBelts(id) {
     return `<a class="chip ${b.id === belt.id ? 'on' : ''}" href="#/belts/${b.id}" style="text-decoration:none"><i style="background:${b.color}"></i>${esc(b.name[lang])}${b.id === myBelt ? `<span class="you">${UI[lang].youLabel}</span>` : ''}</a>`;
   }).join('');
   const techs = belt.techniques.map((tc, i) => {
-    const img = (typeof getTechniqueFig === 'function' && getTechniqueFig(tc.posterKey, tc.romaji)) || (typeof getPosterFig === 'function' && getPosterFig(tc.posterKey)) || '';
+    const img = (typeof getTechniqueFig === 'function' && getTechniqueFig(tc.posterKey || tc.romaji, tc.romaji)) || '';
     return `<button class="panel tc" data-t="${i}"><div class="im">${img || `<span class="jp" style="font-size:40px;color:var(--acc)">${esc(tc.japanese.slice(0, 2))}</span>`}</div><div class="tx"><div class="jpn">${esc(tc.japanese)}</div><h3>${esc(tc.romaji)}</h3><div class="fr">${esc(lang === 'fr' ? tc.french : tc.english)}</div><span class="tag">${esc(tc.tag)}</span><p>${esc(tc.desc[lang])}</p></div></button>`;
   }).join('');
   const poster = BELT_POSTERS[belt.id];
@@ -95,7 +95,7 @@ function viewBelts(id) {
   app.querySelectorAll('.tc').forEach(b => b.addEventListener('click', () => {
     const tc = belt.techniques[+b.dataset.t];
     openModal(`<h2>${esc(tc.romaji)} <span class="jp">${esc(tc.japanese)}</span></h2><p>${esc(tc.desc[lang])}</p>` +
-      `<img src="${POSTER_FULL_URI}" alt="">` + (tc.video ? `<p><a class="btn" target="_blank" rel="noopener" href="${esc(tc.video)}">▶ ${UI[lang].watchShort.replace('▶ ', '')}</a></p>` : ''));
+      (typeof getTechniqueFig === 'function' ? (getTechniqueFig(tc.posterKey || tc.romaji, tc.romaji) || '') : '') + (tc.video ? `<p><a class="btn" target="_blank" rel="noopener" href="${esc(tc.video)}">▶ ${UI[lang].watchShort.replace('▶ ', '')}</a></p>` : ''));
   }));
   const sm = $('#setmine'); if (sm) sm.onclick = () => { myBelt = belt.id; store.set('kyokushin-my-belt', myBelt); route(); };
   const ra = $('.rail .chip.on'); if (ra && ra.scrollIntoView) ra.scrollIntoView({ block: 'nearest', inline: 'center' });
