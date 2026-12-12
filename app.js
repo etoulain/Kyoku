@@ -41,6 +41,34 @@ function groups(reqs) {
   });
   return out;
 }
+const KW = {
+ seiken:'正拳',jodan:'上段',chudan:'中段',gedan:'下段',tsuki:'突き',zuki:'突き',uke:'受け',geri:'蹴り',keri:'蹴り',barai:'払い',dachi:'立ち',soto:'外',oi:'追い',gyaku:'逆',mae:'前',ushiro:'後ろ',yoko:'横',mawashi:'回し',keage:'蹴上げ',kekomi:'蹴込み',
+ kin:'金',kinteki:'金的',kansetsu:'関節',shuto:'手刀',haito:'背刀',tettsui:'鉄槌',uraken:'裏拳',shotei:'掌底',teisho:'底掌',koken:'弧拳',nukite:'貫手',empi:'猿臂',hiji:'肘',age:'上げ',oroshi:'下ろし',otoshi:'落とし',kake:'掛け',kagi:'鉤',shita:'下',ago:'顎',ganmen:'顔面',hizo:'脾臓',sayu:'左右',sakotsu:'鎖骨',hiza:'膝',kakato:'踵',ura:'裏',morote:'諸手',juji:'十字',kosa:'交差',
+ heiko:'平行',heisoku:'閉足',fudo:'不動',zenkutsu:'前屈',kokutsu:'後屈',kiba:'騎馬',sanchin:'三戦',neko:'猫',ashi:'足',hachiji:'八字',musubi:'結び',yoi:'用意',shizen:'自然',tai:'体',hangetsu:'半月',moro:'諸',shiko:'四股',hantai:'反対',hajime:'始め',yame:'止め',naore:'直れ',yasume:'休め',
+ dogi:'道着',obi:'帯',kihon:'基本',kata:'型',kumite:'組手',randori:'乱取り',jiyu:'自由',sensei:'先生',sempai:'先輩',kohai:'後輩',shihan:'師範',shidoin:'指導員',sosai:'総裁',kancho:'館長',rei:'礼',osu:'押忍',dojo:'道場',karate:'空手',do:'道',kyokushin:'極真',kai:'会',
+ taikyoku:'太極',sono:'その',ichi:'一',ni:'二',san:'三',yon:'四',go:'五',pinan:'平安',gekisai:'撃砕',tekki:'鉄騎',sokugi:'足技',yakusoku:'約束',ippon:'一本',sanbon:'三本',tori:'取り',ido:'移動',keiko:'稽古',kaiten:'回転',maeni:'前に',sagari:'下がり',mawatte:'回って',migi:'右',hidari:'左',kamae:'構え',tameshiwari:'試割り',waza:'技',hikite:'引き手',sokuto:'足刀',haisoku:'足背',chusoku:'中足',teisoku:'底足',
+ kiai:'気合',kime:'決め',zanshin:'残心',ibuki:'息吹',kokyu:'呼吸',ho:'法',dan:'段',kyu:'級',aka:'赤',shiro:'白',chui:'注意',hansoku:'反則',shikkaku:'失格',hantei:'判定',kachi:'勝ち',jogai:'場外',zoko:'続行',shiai:'試合',jun:'順',nihon:'二本',yonhon:'四本',haishu:'背手',hiraken:'平拳',tobi:'飛び',renraku:'連絡',ryu:'流',mokuso:'黙想',anza:'安座',seiza:'正座',osae:'押え',ma:'間',ai:'合い',no:'の',waza:'技',kara:'空',te:'手',shin:'真',kyoku:'極',hiji:'肘',yonjugo:'四十五',kyuju:'九十',osai:'押さえ',moroashi:'諸足',wakatta:'分かった',bunkai:'分解',nihon:'二本'
+};
+const KP = {'yonjugo do':'四十五度','yonju go do':'四十五度','kyuju do':'九十度','hyaku hachiju do':'百八十度','yonjugo':'四十五','reno ji dachi':'レの字立ち','re no ji dachi':'レの字立ち','karate do':'空手道','shizen tai':'自然体','waza ari':'技あり','keiko gi':'稽古着','karate gi':'空手着','sanchin dachi':'三戦立ち','kyokushin kai':'極真会','tsuruashi dachi':'鶴足立ち','kake ashi dachi':'掛け足立ち','jiyu kumite':'自由組手','shin':'真'};
+function kanjiOf(text) {
+  let s = String(text).replace(/\(.*?\)/g, '').split(' : ')[0].split(/\s*=\s*/)[0].trim();
+  if (!s || s.length > 40 || /[0-9]/.test(s)) return '';
+  const n = nrm(s);
+  if (KP[n]) return KP[n];
+  const tk = n.split(' ');
+  if (tk.length > 6) return '';
+  let out = '';
+  for (let i = 0; i < tk.length; i++) {
+    let w = tk[i], k;
+    if (w === 'uchi') k = (i === 0 || /^(uke|mawashi|hachiji)$/.test(tk[i + 1] || '')) ? '内' : '打ち';
+    else if (w === 'ura' && tk[i + 1] === 'ken') { k = '裏拳'; i++; }
+    else k = KW[w];
+    if (!k) return '';
+    out += k;
+  }
+  return out;
+}
+
 function trH(s) {
   if (lang === 'fr') return s;
   return s.replace('Connaître la signification de', 'Vocabulary').replace(/Tachikata \([^)]*\)/, 'Tachikata — stances').replace('Kihon en', 'Kihon in').replace('statique', 'static')
@@ -156,8 +184,8 @@ function viewBelts(id) {
     const img = (typeof getTechniqueFig === 'function' && getTechniqueFig(tc.posterKey || tc.romaji, tc.romaji)) || '';
     return `<div class="panel tc"><button class="tcb" data-t="${i}"><div class="im">${img || `<span class="jp" style="font-size:40px;color:var(--acc)">${esc(tc.japanese.slice(0, 2))}</span>`}</div><div class="tx"><div class="jpn">${esc(tc.japanese)}</div><h3>${esc(tc.romaji)}</h3><div class="fr">${esc(lang === 'fr' ? tc.french : tc.english)}</div><span class="tag">${esc(tc.tag)}</span><p>${esc(tc.desc[lang])}</p></div></button>${learned(key)}</div>`;
   };
-  const miniCard = (it, key) => { const img = findImg(it); return `<div class="panel mc${it.length > 70 ? ' wide' : ''}">${img ? `<div class="im">${img}</div>` : ''}<div class="tx"><b>${tips(it)}</b></div>${learned(key)}</div>`; };
-  const examHtml = g.map((x, gi) => x.vocab ? `<div class="eg vocab"><h4>${esc(x.label || t('exam'))}</h4><div class="flips">${x.items.map(it => { const f = flipData(it); return `<button class="flip" aria-pressed="false" aria-label="${esc(f.term)}"><span class="fi"><span class="ff">${esc(f.term)}<small>${t('flipHint')}</small></span><span class="fb">${esc(f.meaning)}</span></span></button>`; }).join('')}</div></div>` : `<div class="eg cards"><h4>${tips(x.label || t('exam'))}</h4><div class="cardgrid">${x.items.map((it, ii) => { const key = gi + '.' + ii, k = itemTech[key]; return k !== undefined ? tcHtml(k, key) : miniCard(it, key); }).join('')}${(extra[gi] || []).map(ti => tcHtml(ti, 't' + ti)).join('')}</div></div>`).join('');
+  const miniCard = (it, key) => { const img = findImg(it); return `<div class="panel mc${it.length > 70 ? ' wide' : ''}">${img ? `<div class="im">${img}</div>` : ''}<div class="tx">${kanjiOf(it) ? `<div class="jpn">${kanjiOf(it)}</div>` : ''}<b>${tips(it)}</b></div>${learned(key)}</div>`; };
+  const examHtml = g.map((x, gi) => x.vocab ? `<div class="eg vocab"><h4>${esc(x.label || t('exam'))}</h4><div class="flips">${x.items.map(it => { const f = flipData(it); return `<button class="flip" aria-pressed="false" aria-label="${esc(f.term)}"><span class="fi"><span class="ff">${kanjiOf(f.term) ? `<em class="kj">${kanjiOf(f.term)}</em>` : ''}${esc(f.term)}<small>${t('flipHint')}</small></span><span class="fb">${esc(f.meaning)}</span></span></button>`; }).join('')}</div></div>` : `<div class="eg cards"><h4>${tips(x.label || t('exam'))}</h4><div class="cardgrid">${x.items.map((it, ii) => { const key = gi + '.' + ii, k = itemTech[key]; return k !== undefined ? tcHtml(k, key) : miniCard(it, key); }).join('')}${(extra[gi] || []).map(ti => tcHtml(ti, 't' + ti)).join('')}</div></div>`).join('');
   const done = state.length > total ? total : state.length;
   const pct = total ? done / total : 0;
   const C = 2 * Math.PI * 62;
@@ -245,7 +273,7 @@ function kataClick(e) {
 function viewGlossary() {
   const keys = Object.keys(GLOSSARY).sort((a, b) => a.localeCompare(b));
   $('#app').innerHTML = `<div class="sec" style="margin-top:0"><h2>${t('gloss')}</h2><span class="jp">用語</span></div><input class="search" id="q" type="search" placeholder="${esc(t('search'))}" aria-label="${esc(t('search'))}"><div class="gl" id="gl"></div>`;
-  const draw = q => { $('#gl').innerHTML = keys.filter(k => (k + ' ' + GLOSSARY[k]).toLowerCase().includes(q)).map(k => `<div><b>${esc(k)}</b><span>${esc(GLOSSARY[k])}</span></div>`).join(''); };
+  const draw = q => { $('#gl').innerHTML = keys.filter(k => (k + ' ' + GLOSSARY[k]).toLowerCase().includes(q)).map(k => `<div><b>${esc(k)}</b>${kanjiOf(k) ? `<em class="kj">${kanjiOf(k)}</em>` : ''}<span>${esc(GLOSSARY[k])}</span></div>`).join(''); };
   draw(''); $('#q').addEventListener('input', e => draw(e.target.value.trim().toLowerCase()));
 }
 
