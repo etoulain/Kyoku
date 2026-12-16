@@ -188,7 +188,7 @@ class Component extends DCLogic {
 
     // caption
     const tn = m[1];
-    const turnText = tn === 0 ? 'Step forward' : (Math.abs(tn) === 270 ? 'Turn 270° left' : 'Turn ' + Math.abs(tn) + '° ' + (tn < 0 ? 'left' : 'right'));
+    const turnText = tn === 0 ? 'Step forward' : (Math.abs(tn) === 270 ? 'Turn 90° ' + (tn < 0 ? 'right' : 'left') : 'Turn ' + Math.abs(tn) + '° ' + (tn < 0 ? 'left' : 'right'));
     const isG = m[2] === 'g';
     const sideWord = m[3] === 'L' ? 'Left' : 'Right';
     const cur = {
@@ -247,6 +247,7 @@ class Component extends DCLogic {
       restart: () => this.setState({ P: 0, playing: true }),
       prev: () => this.setState({ P: Math.max(0, (P >= 20 ? 20 : i) - 1) + 0.0001, playing: false }),
       next: () => this.setState({ P: Math.min(19, (P >= 20 ? 19 : i) + 1) + 0.0001, playing: false }),
+      nav: { x: cx, y: cy, ang, i, ph, turn: tn, doneIdx: i, P },
       emb: {
         grid: GRID, full: FULLPTS, done: done.join(' '),
         markerT: 'translate(' + ex(cx).toFixed(1) + ' ' + ey(cy).toFixed(1) + ') rotate(' + ang.toFixed(1) + ')'
@@ -295,5 +296,5 @@ class Component extends DCLogic {
     t = t.replace(/<sc-if value="\{\{([^}]+)\}\}"[^>]*>([\s\S]*?)<\/sc-if>/g, (m, p, inner) => (get(v, p.trim()) ? inner : ''));
     return t.replace(/\{\{([^}]+)\}\}/g, (m, p) => { const x = get(v, p.trim()); return x == null ? '' : x; });
   }
-  return { Component, TPL, render, SEQ, cute };
+  return { Component, TPL, render, SEQ, cute, POS, ANG };
 })();

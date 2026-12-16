@@ -1,4 +1,4 @@
-const CACHE = 'kyokushin-v17';
+const CACHE = 'kyokushin-v18';
 const ASSETS = [
   './',
   './index.html',

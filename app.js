@@ -15,8 +15,8 @@ if (!belts.find(b => b.id === 'blue8') && typeof SHEETS !== 'undefined') {
 }
 const BELTS = ORDER.map(id => belts.find(b => b.id === id)).filter(Boolean);
 const T = {
-  en: { belts: 'Belts', kata: 'Kata', gloss: 'Glossary', chapter: 'Chapter', ready: 'Ready', exam: 'Exam checklist', tech: 'Techniques', katas: 'Kata', done: 'done', mine: 'My belt', play: 'Play', pause: 'Pause', replay: 'Replay', prev: 'Prev', next: 'Next', soon: 'soon', moves: 'Moves', embusen: 'Embusen — floor path', search: 'Search a term…', watch: 'Watch', animate: 'Watch the kata animated', animateD: 'Taikyoku Sono Ichi & Ni — step by step', flipHint: 'tap to flip', learned: 'Learned', sheet: 'Dojo sheet', sheetNote: 'Transcribed from the dojo\'s printed sheet — original French.', criteria: 'Evaluation criteria:', libTitle: 'Kyokushin katas', set: 'Set as my belt', verify: 'Sequence from public sources — check it with your sensei.', now: 'Move', of: 'of', ttl: 'Path of the Belt', sub: 'Kyokushin study guide' },
-  fr: { belts: 'Ceintures', kata: 'Kata', gloss: 'Glossaire', chapter: 'Chapitre', ready: 'Prêt', exam: 'Liste d\'examen', tech: 'Techniques', katas: 'Kata', done: 'fait', mine: 'Ma ceinture', play: 'Lecture', pause: 'Pause', replay: 'Rejouer', prev: 'Préc.', next: 'Suiv.', soon: 'bientôt', moves: 'Mouvements', embusen: 'Embusen — tracé au sol', search: 'Chercher un terme…', watch: 'Voir', animate: 'Voir le kata animé', animateD: 'Taikyoku Sono Ichi & Ni — pas à pas', flipHint: 'touche pour retourner', learned: 'Appris', sheet: 'Fiche du dojo', sheetNote: '', criteria: 'Critères d\'évaluation :', libTitle: 'Katas Kyokushin', set: 'Définir comme ma ceinture', verify: 'Séquence issue de sources publiques — à vérifier avec ton sensei.', now: 'Mouvement', of: 'sur', ttl: 'La Voie de la Ceinture', sub: 'Guide d\'étude Kyokushin' }
+  en: { belts: 'Belts', kata: 'Kata', gloss: 'Glossary', chapter: 'Chapter', ready: 'Ready', exam: 'Exam checklist', tech: 'Techniques', katas: 'Kata', done: 'done', mine: 'My belt', play: 'Play', pause: 'Pause', replay: 'Replay', prev: 'Prev', next: 'Next', soon: 'soon', moves: 'Moves', embusen: 'Embusen — floor path', refVideo: 'Reference video (YouTube)', search: 'Search a term…', watch: 'Watch', animate: 'Watch the kata animated', animateD: 'Taikyoku Sono Ichi & Ni — step by step', flipHint: 'tap to flip', learned: 'Learned', sheet: 'Dojo sheet', sheetNote: 'Transcribed from the dojo\'s printed sheet — original French.', criteria: 'Evaluation criteria:', libTitle: 'Kyokushin katas', set: 'Set as my belt', verify: 'Sequence from public sources — check it with your sensei.', now: 'Move', of: 'of', ttl: 'Path of the Belt', sub: 'Kyokushin study guide' },
+  fr: { belts: 'Ceintures', kata: 'Kata', gloss: 'Glossaire', chapter: 'Chapitre', ready: 'Prêt', exam: 'Liste d\'examen', tech: 'Techniques', katas: 'Kata', done: 'fait', mine: 'Ma ceinture', play: 'Lecture', pause: 'Pause', replay: 'Rejouer', prev: 'Préc.', next: 'Suiv.', soon: 'bientôt', moves: 'Mouvements', embusen: 'Embusen — tracé au sol', refVideo: 'Vidéo de référence (YouTube)', search: 'Chercher un terme…', watch: 'Voir', animate: 'Voir le kata animé', animateD: 'Taikyoku Sono Ichi & Ni — pas à pas', flipHint: 'touche pour retourner', learned: 'Appris', sheet: 'Fiche du dojo', sheetNote: '', criteria: 'Critères d\'évaluation :', libTitle: 'Katas Kyokushin', set: 'Définir comme ma ceinture', verify: 'Séquence issue de sources publiques — à vérifier avec ton sensei.', now: 'Mouvement', of: 'sur', ttl: 'La Voie de la Ceinture', sub: 'Guide d\'étude Kyokushin' }
 };
 const t = k => T[lang][k];
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -178,13 +178,16 @@ function viewBelts(id) {
     }
     return '';
   };
-  const learned = key => key ? `<label class="tcd"><input type="checkbox" data-k="${key}" ${state.includes(key) ? 'checked' : ''}><span>${t('learned')}</span></label>` : '';
+  const yt = q => `<a class="yt" target="_blank" rel="noopener" href="${q}" title="YouTube">▶ YouTube</a>`;
+  const ytq = s => 'https://www.youtube.com/results?search_query=' + encodeURIComponent('kyokushin ' + s.replace(/\(.*?\)/g, '').split(' : ')[0].trim());
+  const learned = (key, link) => (key || link) ? `<div class="tcd">${key ? `<label><input type="checkbox" data-k="${key}" ${state.includes(key) ? 'checked' : ''}><span>${t('learned')}</span></label>` : ''}${link ? yt(link) : ''}</div>` : '';
+  const OLD_learned = key => key ? `<label class="tcd"><input type="checkbox" data-k="${key}" ${state.includes(key) ? 'checked' : ''}><span>${t('learned')}</span></label>` : '';
   const tcHtml = (i, key) => {
     const tc = belt.techniques[i];
     const img = (typeof getTechniqueFig === 'function' && getTechniqueFig(tc.posterKey || tc.romaji, tc.romaji)) || '';
-    return `<div class="panel tc"><button class="tcb" data-t="${i}"><div class="im">${img || `<span class="jp" style="font-size:40px;color:var(--acc)">${esc(tc.japanese.slice(0, 2))}</span>`}</div><div class="tx"><div class="jpn">${esc(tc.japanese)}</div><h3>${esc(tc.romaji)}</h3><div class="fr">${esc(lang === 'fr' ? tc.french : tc.english)}</div><span class="tag">${esc(tc.tag)}</span><p>${esc(tc.desc[lang])}</p></div></button>${learned(key)}</div>`;
+    return `<div class="panel tc"><button class="tcb" data-t="${i}"><div class="im">${img || `<span class="jp" style="font-size:40px;color:var(--acc)">${esc(tc.japanese.slice(0, 2))}</span>`}</div><div class="tx"><div class="jpn">${esc(tc.japanese)}</div><h3>${esc(tc.romaji)}</h3><div class="fr">${esc(lang === 'fr' ? tc.french : tc.english)}</div><span class="tag">${esc(tc.tag)}</span><p>${esc(tc.desc[lang])}</p></div></button>${learned(key, tc.video || ytq(tc.romaji))}</div>`;
   };
-  const miniCard = (it, key) => { const img = findImg(it); return `<div class="panel mc${it.length > 70 ? ' wide' : ''}">${img ? `<div class="im">${img}</div>` : ''}<div class="tx">${kanjiOf(it) ? `<div class="jpn">${kanjiOf(it)}</div>` : ''}<b>${tips(it)}</b></div>${learned(key)}</div>`; };
+  const miniCard = (it, key) => { const img = findImg(it); return `<div class="panel mc${it.length > 70 ? ' wide' : ''}">${img ? `<div class="im">${img}</div>` : ''}<div class="tx">${kanjiOf(it) ? `<div class="jpn">${kanjiOf(it)}</div>` : ''}<b>${tips(it)}</b></div>${learned(key, it.length <= 48 && !/suivi|followed|^(L'|Attitude)/i.test(it) ? ytq(it) : '')}</div>`; };
   const examHtml = g.map((x, gi) => x.vocab ? `<div class="eg vocab"><h4>${esc(x.label || t('exam'))}</h4><div class="flips">${x.items.map(it => { const f = flipData(it); return `<button class="flip" aria-pressed="false" aria-label="${esc(f.term)}"><span class="fi"><span class="ff">${kanjiOf(f.term) ? `<em class="kj">${kanjiOf(f.term)}</em>` : ''}${esc(f.term)}<small>${t('flipHint')}</small></span><span class="fb">${esc(f.meaning)}</span></span></button>`; }).join('')}</div></div>` : `<div class="eg cards"><h4>${tips(x.label || t('exam'))}</h4><div class="cardgrid">${x.items.map((it, ii) => { const key = gi + '.' + ii, k = itemTech[key]; return k !== undefined ? tcHtml(k, key) : miniCard(it, key); }).join('')}${(extra[gi] || []).map(ti => tcHtml(ti, 't' + ti)).join('')}</div></div>`).join('');
   const done = state.length > total ? total : state.length;
   const pct = total ? done / total : 0;
@@ -220,13 +223,51 @@ function viewBelts(id) {
   const ra = $('.rail .chip.on'); if (ra && ra.scrollIntoView) ra.scrollIntoView({ block: 'nearest', inline: 'center' });
 }
 
+
+const MATW = 620, MATH = 480;
+const proj = (x, y) => { const s = 1 - 0.11 * y; return [310 + x * 118 * s, 410 - y * 58, s]; };
+function matScene(v) {
+  const nv = v.nav, pj = p => proj(p[0], p[1]);
+  const poly = pts => pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
+  let s = `<svg viewBox="0 0 ${MATW} ${MATH}" role="img" aria-label="Kata floor path">`;
+  const c = [[-2.6, -0.7], [2.6, -0.7], [2.6, 4.7], [-2.6, 4.7]].map(pj);
+  s += `<polygon points="${poly(c)}" fill="#F6E7C1" stroke="#14110F" stroke-width="4" stroke-linejoin="round"/>`;
+  for (let x = -2; x <= 2; x++) s += `<polyline points="${poly([pj([x, -0.7]), pj([x, 4.7])])}" stroke="rgba(120,80,20,.25)" stroke-width="2" fill="none"/>`;
+  for (let y = 0; y <= 4; y++) s += `<polyline points="${poly([pj([-2.6, y]), pj([2.6, y])])}" stroke="rgba(120,80,20,.25)" stroke-width="2" fill="none"/>`;
+  s += `<text x="310" y="44" text-anchor="middle" font-family="Inter" font-weight="800" font-size="14" fill="#8F3F05">▲ N · ${lang === 'fr' ? 'avant du dojo' : 'front of dojo'}</text>`;
+  const full = KataEngine.POS.map(pj);
+  s += `<polyline points="${poly(full)}" fill="none" stroke="rgba(20,17,15,.35)" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round"/>`;
+  const done = KataEngine.POS.slice(0, nv.i + 1).map(pj); done.push(proj(nv.x, nv.y));
+  s += `<polyline points="${poly(done)}" fill="none" stroke="#E8731A" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>`;
+  KataEngine.POS.forEach((p, k) => {
+    if (k === 0) return; const q = pj(p), r = 9 * q[2], on = k <= nv.i;
+    s += `<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${r.toFixed(1)}" fill="${on ? '#14110F' : '#fff'}" stroke="#14110F" stroke-width="2"/><text x="${q[0].toFixed(1)}" y="${(q[1] + 3.5 * q[2]).toFixed(1)}" text-anchor="middle" font-family="Inter" font-weight="800" font-size="${(9.5 * q[2]).toFixed(1)}" fill="${on ? '#fff' : '#14110F'}">${k}</text>`;
+  });
+  const q0 = pj(KataEngine.POS[0]);
+  s += `<ellipse cx="${q0[0]}" cy="${q0[1]}" rx="22" ry="8" fill="none" stroke="#14110F" stroke-width="2.5" stroke-dasharray="4 3"/><text x="${q0[0]}" y="${q0[1] + 26}" text-anchor="middle" font-family="Inter" font-weight="800" font-size="12" fill="#14110F">${lang === 'fr' ? 'Départ · yoi' : 'Start · yoi'}</text>`;
+  // performer
+  const [X, Y, sc] = proj(nv.x, nv.y);
+  const rad = nv.ang * Math.PI / 180, hx = Math.sin(rad), hy = -Math.cos(rad);
+  s += `<ellipse cx="${X.toFixed(1)}" cy="${Y.toFixed(1)}" rx="${(48 * sc).toFixed(1)}" ry="${(14 * sc).toFixed(1)}" fill="rgba(20,17,15,.22)"/>`;
+  const ax = X + hx * 74 * sc, ay = Y + hy * 36 * sc, px = -hy * 14 * sc, py = hx * 7 * sc;
+  s += `<path d="M ${ax.toFixed(1)} ${ay.toFixed(1)} L ${(X + hx * 44 * sc + px).toFixed(1)} ${(Y + hy * 22 * sc + py).toFixed(1)} L ${(X + hx * 44 * sc - px).toFixed(1)} ${(Y + hy * 22 * sc - py).toFixed(1)} Z" fill="#E8731A" stroke="#14110F" stroke-width="3" stroke-linejoin="round"/>`;
+  const w = 260 * sc, h = 254 * sc, flip = (hx < -0.05) ? -1 : 1, fx = flip * Math.max(0.6, Math.abs(hx));
+  let fig = KataEngine.render(KataEngine.TPL.figure, v).replace('<svg viewBox="0 0 420 410"', `<svg viewBox="0 0 420 410" x="${(X - w * 205 / 420).toFixed(1)}" y="${(Y - h * 389 / 410).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" overflow="visible"`);
+  fig = fig.replace(/<ellipse cx="205" cy="389"[^>]*><\/ellipse>/, '').replace(/<line x1="20" y1="388"[^>]*><\/line>/, '');
+  s += `<g transform="translate(${X.toFixed(1)} 0) scale(${fx.toFixed(3)} 1) translate(${(-X).toFixed(1)} 0)">${fig}</g>`;
+  // turn banner
+  const tn = nv.turn, left = tn === -90 || tn === 270, right = tn === 90 || tn === -270;
+  const lab = tn === 0 ? (lang === 'fr' ? '⬆ Pas en avant' : '⬆ Step forward') : tn === 180 || tn === -180 ? (lang === 'fr' ? '↻ Demi-tour' : '↻ About turn') : left ? (lang === 'fr' ? '↶ Tourne à gauche' : '↶ Turn left') : (lang === 'fr' ? '↷ Tourne à droite' : '↷ Turn right');
+  s += `<g><rect x="14" y="14" width="190" height="34" rx="10" fill="${tn === 0 ? '#fff' : '#FFD23F'}" stroke="#14110F" stroke-width="3"/><text x="109" y="37" text-anchor="middle" font-family="Inter" font-weight="800" font-size="15" fill="#14110F">${lab}</text></g>`;
+  return s + '</svg>';
+}
+
 /* ---------- kata ---------- */
 let comp = null;
 function viewKata() {
   const lib = KATA_LIBRARY.map(c => `<section><h2>${esc(c.label[lang])} <small>${c.count}</small></h2><div class="krow">${c.katas.map(k => `<div class="kc"><div><b>${esc(k.name)}</b><span>${esc(k.meaning[lang])}</span></div><a class="btn sm" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=kyokushin+${encodeURIComponent(k.name)}+kata">▶</a></div>`).join('')}</div></section>`).join('');
   $('#app').innerHTML = `<div class="kata-wrap"><div class="kh"><div><div class="jp" id="kjp"></div><h1 id="kname"></h1><div style="color:var(--sub)" id="ksub"></div></div><div class="pills" id="kvar"></div></div>
-  <div class="kgrid"><div class="panel stage" id="fig"></div><div style="display:grid;gap:14px;align-content:start">
-   <div class="panel now" id="now"></div><div class="panel embw" style="padding:14px"><div class="n" style="font:800 12px Inter;text-transform:uppercase;letter-spacing:.1em;color:var(--sub)">${t('embusen')}</div><div id="emb"></div></div></div></div>
+  <div class="kgrid"><div class="panel stage" id="fig"></div><div style="display:grid;gap:14px;align-content:start"><div class="panel now" id="now"></div><a class="btn" target="_blank" rel="noopener" href="https://youtu.be/NCS6QB3ODnM">▶ ${t('refVideo')}</a></div></div>
   <div class="ctl" id="ctl"></div><div><div class="n" style="font:800 12px Inter;text-transform:uppercase;letter-spacing:.1em;color:var(--sub);margin-bottom:6px">${t('moves')}</div><div class="moves" id="moves"></div></div>
   <p style="color:var(--sub);font-size:13px;margin:0">⚠ ${t('verify')}</p>
   <div class="sec"><h2>${t('libTitle')}</h2><span class="jp">型</span></div><div class="lib">${lib}</div></div>`;
@@ -240,8 +281,7 @@ function viewKata() {
   const upd = () => {
     if (!$('#fig')) return;
     const v = comp.renderVals();
-    $('#fig').innerHTML = KataEngine.render(KataEngine.TPL.figure, v);
-    $('#emb').innerHTML = KataEngine.render(KataEngine.TPL.embusen, v);
+    $('#fig').innerHTML = matScene(v);
     const c = v.cur;
     $('#now').innerHTML = `<div class="n">${t('now')} ${c.num} ${t('of')} 20 · ${esc(kt(c.progressLabel))}</div><div class="jp">${esc(c.jp)}</div><h2>${esc(c.romaji)}</h2><div>${esc(kt(c.en))} · ${esc(c.stance)}</div><div class="bar" aria-hidden="true"><i style="width:${c.pct}%;display:block"></i></div>`;
     const s = [v.kata.name, v.playLabel, v.variants.map(x => x.active).join(), v.speeds.map(x => x.active).join()].join('|');
